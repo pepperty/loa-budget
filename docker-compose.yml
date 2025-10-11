@@ -1,0 +1,37 @@
+services:
+  backend:
+    build: ./backend
+    image: loa-backend:latest
+    container_name: loa-backend
+    env_file: .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - ocr
+    # dev-only: comment out in prod
+    volumes:
+      - ./backend:/app
+
+  ocr:
+    build: ./ocr/service
+    image: loa-ocr:latest
+    container_name: loa-ocr
+    env_file: .env
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./ocr/service:/srv
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_BACKEND_BASE: ${VITE_BACKEND_BASE:-http://localhost:8000/api}
+        VITE_LIFF_ID: ${VITE_LIFF_ID:-}
+    image: loa-frontend:latest
+    container_name: loa-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend

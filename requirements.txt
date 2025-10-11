@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+SQLAlchemy
+httpx
+pydantic
+pydantic-settings
+python-multipart
+# + any DB/driver libs you use
