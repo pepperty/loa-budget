@@ -6,7 +6,7 @@ import hmac
 import json
 import logging
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, Request
 
 from .config import Settings, get_settings
 
@@ -22,19 +22,22 @@ async def handle_webhook(
     x_line_signature: str | None = Header(default=None, alias="X-Line-Signature"),
     settings: Settings = Depends(get_settings),
 ):
-    if not settings.line_channel_secret:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="LINE channel secret not configured")
-
     body = await request.body()
+    if not settings.line_channel_secret:
+        logger.warning("LINE webhook received but channel secret is not configured")
+        return {"success": False, "reason": "line channel secret not configured"}
+
     mac = hmac.new(settings.line_channel_secret.encode(), body, hashlib.sha256).digest()
     expected_signature = base64.b64encode(mac).decode()
     if not x_line_signature or not hmac.compare_digest(expected_signature, x_line_signature):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid signature")
+        logger.warning("LINE webhook received with invalid signature")
+        return {"success": False, "reason": "invalid signature"}
 
     try:
         payload = json.loads(body.decode("utf-8"))
-    except json.JSONDecodeError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid payload") from exc
+    except json.JSONDecodeError:
+        logger.warning("LINE webhook received with invalid JSON payload")
+        return {"success": False, "reason": "invalid payload"}
 
     logger.info("LINE webhook received: %s", json.dumps(payload))
 
