@@ -2,10 +2,11 @@
 import https from 'https';
 import dns from 'dns';
 
+// ✅ ใช้ "nodejs" แทน "nodejs18.x"
+// ถ้า region ทำให้ build ติด ให้ลบ property regions ทิ้งได้เช่นกัน
 export const config = {
-  // กันเคสเครือข่ายใน sin1 ด้วยการให้มีสำรอง (ฮ่องกง/โซล)
-  regions: ['hkg1', 'sin1', 'icn1'],
-  runtime: 'nodejs18.x',
+  runtime: 'nodejs',
+  regions: ['hkg1', 'sin1', 'icn1'], // (ตัวเลือก) เอาออกได้ถ้าไม่ต้องการ
 };
 
 const ipv4Lookup = (hostname, opts, cb) => dns.lookup(hostname, { family: 4, all: false }, cb);
@@ -23,8 +24,8 @@ function httpsJson({ path, method = 'GET', headers = {}, body }) {
         ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}),
         ...headers,
       },
-      lookup: ipv4Lookup,        // บังคับ IPv4
-      timeout: 7000,             // กันแฮง
+      lookup: ipv4Lookup,                 // บังคับ IPv4 ช่วยลด TLS error
+      timeout: 7000,
       agent: new https.Agent({ keepAlive: true }),
     }, (res) => {
       let buf = '';
@@ -50,8 +51,7 @@ async function withRetry(fn, times = 3) {
     try { return await fn(); }
     catch (e) {
       lastErr = e;
-      // รอถอยหลังแบบชัน (200ms, 400ms, 800ms)
-      await new Promise((r) => setTimeout(r, 200 * Math.pow(2, i)));
+      await new Promise((r) => setTimeout(r, 200 * Math.pow(2, i))); // 200ms, 400ms, 800ms
     }
   }
   throw lastErr;
@@ -69,9 +69,8 @@ async function lineReply(accessToken, replyToken, messages) {
 }
 
 export default async function handler(req, res) {
-  // ตอบ 200 ก่อนเสมอ กัน LINE ขึ้น error
-  if (req.method !== 'POST') return res.status(200).send('OK');
-  res.status(200).send('OK');
+  if (req.method !== 'POST') return res.status(200).send('OK'); // กัน 405
+  res.status(200).send('OK'); // ตอบ LINE ทันที
 
   try {
     const ACCESS_TOKEN = process.env.LINE_CHANNEL_ACCESS_TOKEN;
@@ -92,7 +91,6 @@ export default async function handler(req, res) {
       }
     }
   } catch (err) {
-    // ถ้า TLS/เครือข่ายล้ม จะเห็นใน log แต่ไม่กระทบ response
     console.error('Webhook handler error:', err);
   }
 }
