@@ -58,7 +58,7 @@ LINE_CHANNEL_ACCESS_TOKEN=...
    - ตั้งค่า LIFF Endpoint URL (ขณะพัฒนา local ใช้ ngrok หรือ deploy ขึ้น Vercel/Netlify ชั่วคราว)
    - จด LIFF ID แล้วตั้งค่าใน Frontend (`VITE_LIFF_ID`)
 
-4. Webhook URL: ระหว่างพัฒนา local สามารถเว้นว่างไว้ก่อน เมื่อขึ้น server ค่อยชี้กลับมาที่ backend
+4. Webhook URL: ระหว่างพัฒนา local สามารถเว้นว่างไว้ก่อน เมื่อขึ้น server ให้ตั้งเป็น `https://loa-budget-tiradates-projects.vercel.app/api/line/webhook`
 
 ## Onboard LINE Pay (Sandbox)
 
