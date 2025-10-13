@@ -2,14 +2,12 @@
 import https from 'https';
 import dns from 'dns';
 
-// ✅ ใช้ "nodejs" แทน "nodejs18.x"
-// ถ้า region ทำให้ build ติด ให้ลบ property regions ทิ้งได้เช่นกัน
 export const config = {
-  runtime: 'nodejs',
-  regions: ['hkg1', 'sin1', 'icn1'], // (ตัวเลือก) เอาออกได้ถ้าไม่ต้องการ
+  runtime: 'nodejs',  // ✅ ใช้ nodejs และไม่ใส่ regions บน Hobby
 };
 
-const ipv4Lookup = (hostname, opts, cb) => dns.lookup(hostname, { family: 4, all: false }, cb);
+const ipv4Lookup = (hostname, opts, cb) =>
+  dns.lookup(hostname, { family: 4, all: false }, cb);
 
 function httpsJson({ path, method = 'GET', headers = {}, body }) {
   return new Promise((resolve, reject) => {
@@ -24,7 +22,7 @@ function httpsJson({ path, method = 'GET', headers = {}, body }) {
         ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}),
         ...headers,
       },
-      lookup: ipv4Lookup,                 // บังคับ IPv4 ช่วยลด TLS error
+      lookup: ipv4Lookup,                // บังคับ IPv4 ช่วยลด TLS/ECONNRESET
       timeout: 7000,
       agent: new https.Agent({ keepAlive: true }),
     }, (res) => {
@@ -69,8 +67,9 @@ async function lineReply(accessToken, replyToken, messages) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(200).send('OK'); // กัน 405
-  res.status(200).send('OK'); // ตอบ LINE ทันที
+  // ตอบ 200 ทันทีเพื่อกัน LINE ฟ้อง
+  if (req.method !== 'POST') return res.status(200).send('OK');
+  res.status(200).send('OK');
 
   try {
     const ACCESS_TOKEN = process.env.LINE_CHANNEL_ACCESS_TOKEN;
